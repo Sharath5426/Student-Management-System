@@ -1,0 +1,161 @@
+package com.sharath.studentmanagementsystem.service.impl;
+
+import com.sharath.studentmanagementsystem.dto.StudentDto;
+import com.sharath.studentmanagementsystem.entity.Student;
+import com.sharath.studentmanagementsystem.exception.StudentNotFoundException;
+import com.sharath.studentmanagementsystem.repository.StudentRepository;
+import com.sharath.studentmanagementsystem.service.StudentService;
+import com.sharath.studentmanagementsystem.util.StudentMapper;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
+public class StudentServiceImpl implements StudentService {
+
+    private static final Logger logger =
+            LoggerFactory.getLogger(StudentServiceImpl.class);
+
+    private final StudentRepository studentRepository;
+
+    public StudentServiceImpl(StudentRepository studentRepository) {
+        this.studentRepository = studentRepository;
+    }
+
+    @Override
+    public StudentDto saveStudent(StudentDto studentDto) {
+
+        logger.info("Saving student with email: {}", studentDto.getEmail());
+
+        Student student = StudentMapper.toEntity(studentDto);
+
+        Student savedStudent = studentRepository.save(student);
+
+        logger.info("Student saved successfully with ID: {}", savedStudent.getId());
+
+        return StudentMapper.toDto(savedStudent);
+    }
+
+    @Override
+    public List<StudentDto> getAllStudents() {
+
+        logger.info("Fetching all students");
+
+        return studentRepository.findAll()
+                .stream()
+                .map(StudentMapper::toDto)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public StudentDto getStudentById(Long id) {
+
+        logger.info("Fetching student with ID: {}", id);
+
+        Student student = studentRepository.findById(id)
+                .orElseThrow(() -> {
+                    logger.warn("Student not found with ID: {}", id);
+                    return new StudentNotFoundException("Student not found with ID: " + id);
+                });
+
+        return StudentMapper.toDto(student);
+    }
+
+    @Override
+    public StudentDto updateStudent(Long id, StudentDto studentDto) {
+
+        logger.info("Updating student with ID: {}", id);
+
+        Student student = studentRepository.findById(id)
+                .orElseThrow(() -> {
+                    logger.warn("Student not found with ID: {}", id);
+                    return new StudentNotFoundException("Student not found with ID: " + id);
+                });
+
+        student.setFirstName(studentDto.getFirstName());
+        student.setLastName(studentDto.getLastName());
+        student.setEmail(studentDto.getEmail());
+        student.setPhoneNumber(studentDto.getPhoneNumber());
+        student.setDepartment(studentDto.getDepartment());
+        student.setSemester(studentDto.getSemester());
+
+        Student updatedStudent = studentRepository.save(student);
+
+        logger.info("Student updated successfully with ID: {}", updatedStudent.getId());
+
+        return StudentMapper.toDto(updatedStudent);
+    }
+
+    @Override
+    public void deleteStudent(Long id) {
+
+        logger.info("Deleting student with ID: {}", id);
+
+        studentRepository.deleteById(id);
+
+        logger.info("Student deleted successfully with ID: {}", id);
+    }
+
+    @Override
+    public List<StudentDto> getStudents(int page,
+                                        int size,
+                                        String sortBy,
+                                        String sortDir) {
+
+        logger.info("Fetching students with pagination");
+
+        Sort sort = sortDir.equalsIgnoreCase("asc")
+                ? Sort.by(sortBy).ascending()
+                : Sort.by(sortBy).descending();
+
+        Pageable pageable = PageRequest.of(page, size, sort);
+
+        Page<Student> students = studentRepository.findAll(pageable);
+
+        return students.getContent()
+                .stream()
+                .map(StudentMapper::toDto)
+                .toList();
+    }
+
+    @Override
+    public List<StudentDto> searchByFirstName(String keyword) {
+
+        logger.info("Searching students by first name: {}", keyword);
+
+        return studentRepository.findByFirstNameContainingIgnoreCase(keyword)
+                .stream()
+                .map(StudentMapper::toDto)
+                .toList();
+    }
+
+    @Override
+    public List<StudentDto> searchByDepartment(String department) {
+
+        logger.info("Searching students by department: {}", department);
+
+        return studentRepository.findByDepartmentIgnoreCase(department)
+                .stream()
+                .map(StudentMapper::toDto)
+                .toList();
+    }
+
+    @Override
+    public List<StudentDto> searchBySemester(Integer semester) {
+
+        logger.info("Searching students by semester: {}", semester);
+
+        return studentRepository.findBySemester(semester)
+                .stream()
+                .map(StudentMapper::toDto)
+                .toList();
+    }
+}
