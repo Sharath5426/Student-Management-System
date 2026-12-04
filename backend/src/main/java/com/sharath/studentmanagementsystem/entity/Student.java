@@ -12,21 +12,27 @@ public class Student {
     private Long id;
 
     @NotBlank(message = "First name is required")
+    @Column(nullable = false)
     private String firstName;
 
+    @Column(nullable = false)
     @NotBlank(message = "Last name is required")
     private String lastName;
 
+    @Column(nullable = false)
     @Email(message = "Invalid email format")
     @NotBlank(message = "Email is required")
     private String email;
 
+    @Column(nullable = false)
     @NotBlank(message = "Phone number is required")
     private String phoneNumber;
 
+    @Column(nullable = false)
     @NotBlank(message = "Department is required")
     private String department;
 
+    @Column(nullable = false)
     @NotNull(message = "Semester is required")
     @Min(value = 1, message = "Semester must be at least 1")
     @Max(value = 8, message = "Semester cannot be greater than 8")

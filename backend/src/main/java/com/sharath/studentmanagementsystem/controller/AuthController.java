@@ -5,10 +5,13 @@ import com.sharath.studentmanagementsystem.dto.LoginResponse;
 import com.sharath.studentmanagementsystem.security.JwtUtil;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/auth")
@@ -39,4 +42,10 @@ public class AuthController {
 
         return ResponseEntity.ok(new LoginResponse(token));
     }
+
+        @ExceptionHandler(BadCredentialsException.class)
+        public ResponseEntity<Map<String, String>> invalidCredentials() {
+                return ResponseEntity.status(401)
+                                .body(Map.of("message", "Invalid username or password"));
+        }
 }

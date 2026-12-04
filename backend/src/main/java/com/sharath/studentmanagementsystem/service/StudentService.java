@@ -16,7 +16,14 @@ public interface StudentService {
 
     void deleteStudent(Long id);
 
-    List<StudentDto> getStudents(int page, int size, String sortBy, String sortDir);
+    List<StudentDto> getStudents(
+            int page,
+            int size,
+            String sortBy,
+            String sortDir,
+            String keyword,
+            String department,
+            Integer semester);
 
     List<StudentDto> searchByFirstName(String keyword);
 

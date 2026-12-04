@@ -93,10 +93,17 @@ public class StudentController {
 
             @RequestParam(defaultValue = "id") String sortBy,
 
-            @RequestParam(defaultValue = "asc") String sortDir) {
+            @RequestParam(defaultValue = "asc") String sortDir,
+
+            @RequestParam(required = false) String keyword,
+
+            @RequestParam(required = false) String department,
+
+            @RequestParam(required = false) Integer semester) {
 
         List<StudentDto> students =
-                studentService.getStudents(page, size, sortBy, sortDir);
+                studentService.getStudents(
+                        page, size, sortBy, sortDir, keyword, department, semester);
 
         ApiResponse<List<StudentDto>> response =
                 new ApiResponse<>(

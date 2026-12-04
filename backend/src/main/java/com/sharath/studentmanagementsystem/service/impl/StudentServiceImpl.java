@@ -16,6 +16,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -23,6 +24,8 @@ public class StudentServiceImpl implements StudentService {
 
     private static final Logger logger =
             LoggerFactory.getLogger(StudentServiceImpl.class);
+    private static final Set<String> SORTABLE_PROPERTIES = Set.of(
+            "id", "firstName", "lastName", "email", "department", "semester");
 
     private final StudentRepository studentRepository;
 
@@ -99,7 +102,10 @@ public class StudentServiceImpl implements StudentService {
 
         logger.info("Deleting student with ID: {}", id);
 
-        studentRepository.deleteById(id);
+        Student student = studentRepository.findById(id)
+                .orElseThrow(() -> new StudentNotFoundException(
+                        "Student not found with ID: " + id));
+        studentRepository.delete(student);
 
         logger.info("Student deleted successfully with ID: {}", id);
     }
@@ -108,22 +114,47 @@ public class StudentServiceImpl implements StudentService {
     public List<StudentDto> getStudents(int page,
                                         int size,
                                         String sortBy,
-                                        String sortDir) {
+                                        String sortDir,
+                                        String keyword,
+                                        String department,
+                                        Integer semester) {
 
         logger.info("Fetching students with pagination");
 
-        Sort sort = sortDir.equalsIgnoreCase("asc")
+        if (page < 0) {
+            throw new IllegalArgumentException("Page must be zero or greater.");
+        }
+        if (size < 1 || size > 100) {
+            throw new IllegalArgumentException("Page size must be between 1 and 100.");
+        }
+        if (!SORTABLE_PROPERTIES.contains(sortBy)) {
+            throw new IllegalArgumentException("Unsupported student sort field.");
+        }
+        if (!"asc".equalsIgnoreCase(sortDir) && !"desc".equalsIgnoreCase(sortDir)) {
+            throw new IllegalArgumentException("Sort direction must be 'asc' or 'desc'.");
+        }
+        if (semester != null && (semester < 1 || semester > 8)) {
+            throw new IllegalArgumentException("Semester must be between 1 and 8.");
+        }
+
+        Sort sort = "asc".equalsIgnoreCase(sortDir)
                 ? Sort.by(sortBy).ascending()
                 : Sort.by(sortBy).descending();
-
         Pageable pageable = PageRequest.of(page, size, sort);
 
-        Page<Student> students = studentRepository.findAll(pageable);
+        String normalizedKeyword = normalizeFilter(keyword);
+        String normalizedDepartment = normalizeFilter(department);
+        Page<Student> students = studentRepository.findFiltered(
+                normalizedKeyword, normalizedDepartment, semester, pageable);
 
         return students.getContent()
                 .stream()
                 .map(StudentMapper::toDto)
                 .toList();
+    }
+
+    private String normalizeFilter(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     @Override

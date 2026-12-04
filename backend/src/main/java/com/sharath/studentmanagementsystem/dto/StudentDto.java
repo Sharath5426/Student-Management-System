@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 
 public class StudentDto {
 
@@ -21,6 +22,8 @@ public class StudentDto {
     private String email;
 
     @NotBlank(message = "Phone number is required")
+    @Pattern(regexp = "^(?=(?:\\D*\\d){7,15}\\D*$)\\+?[0-9\\s().-]{7,20}$",
+            message = "Phone number must contain 7 to 15 digits and use common phone symbols")
     private String phoneNumber;
 
     @NotBlank(message = "Department is required")
